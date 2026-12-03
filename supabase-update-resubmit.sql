@@ -20,6 +20,16 @@ alter table public.reports add column if not exists ai_attempts   int not null d
 alter table public.reports add column if not exists drive_id text;
 alter table public.reports add column if not exists drive_url text;
 
+-- the deadline check the report guard uses (defined here too, so this file works on its own)
+create or replace function public.report_window(p_month text, out opens date, out closes date)
+language sql stable
+as $$
+  select to_date(p_month || '-01', 'YYYY-MM-DD'),
+         (to_date(p_month || '-01', 'YYYY-MM-DD') + interval '1 month' + interval '9 days')::date;   -- 9 = last open day is the 10th
+$$;
+grant execute on function public.report_window(text) to anon, authenticated;
+
+
 -- the report guard, now letting resubmit_report() update the one report it was called for
 create or replace function public.reports_guard()
 returns trigger
