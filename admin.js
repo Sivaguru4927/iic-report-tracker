@@ -266,7 +266,35 @@ const THANKS = "Thanks for Submission";
     if (r.drive_id === "missing") return `<div class="filelink"><span title="${esc(r.file_name)}">${esc(r.file_name)}</span><span class="hint">File not found</span></div>`;
     return `<div class="filelink"><span title="${esc(r.file_name)}">${esc(r.file_name)}</span><button class="btn ghost small" data-dl="${esc(r.id)}">Download</button></div>${fm}`;
   }
+  /* A side-scroll bar fixed at the bottom of the screen for the All reports table: the table is wide, and its own
+     scroll bar sits under the last row, so without this you had to scroll to the bottom of the page to move sideways. */
+  const floatBar = (() => {
+    const bar = document.createElement("div"), inner = document.createElement("div");
+    bar.className = "float-scroll"; bar.setAttribute("aria-hidden", "true"); bar.appendChild(inner); document.body.appendChild(bar);
+    let syncing = false;
+    const box = () => $("repTable");
+    function update() {
+      const t = box(), panel = $("tab-reports");
+      if (!t || !panel || panel.hidden) { bar.hidden = true; return; }
+      const r = t.getBoundingClientRect(), wide = t.scrollWidth > t.clientWidth + 1;
+      // show it while the table is on screen but its own scroll bar (at the table's foot) is below the screen
+      const show = wide && r.top < innerHeight - 40 && r.bottom > innerHeight;
+      bar.hidden = !show; if (!show) return;
+      bar.style.left = Math.max(r.left, 0) + "px"; bar.style.width = Math.min(r.width, innerWidth) + "px";
+      inner.style.width = t.scrollWidth + "px";
+      if (!syncing) bar.scrollLeft = t.scrollLeft;
+    }
+    bar.addEventListener("scroll", () => { const t = box(); if (!t) return; syncing = true; t.scrollLeft = bar.scrollLeft; requestAnimationFrame(() => { syncing = false; }); }, { passive: true });
+    document.addEventListener("scroll", e => { const t = box(); if (t && e.target === t && !syncing) bar.scrollLeft = t.scrollLeft; }, { capture: true, passive: true });
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    document.addEventListener("click", e => { if (e.target.closest('nav [role="tab"]')) setTimeout(update, 0); });
+    bar.hidden = true;
+    return update;
+  })();
+
   function renderReports() {
+    setTimeout(floatBar, 0);
     unreadBadge();
     const tbl = $("repTable");
     if (tbl.contains(document.activeElement) && document.activeElement.matches("textarea,select")) { repDeferred = true; return; }
@@ -283,12 +311,14 @@ const THANKS = "Thanks for Submission";
     const list = filteredReports();
     if (!state.reports.length) { tbl.innerHTML = '<div class="empty">No reports yet. They appear here as departments submit them from the submission page.</div>'; return; }
     if (!list.length) { tbl.innerHTML = '<div class="empty">No reports match these filters.</div>'; return; }
-    tbl.innerHTML = `<p class="hint" style="margin-bottom:8px">${list.length} report${list.length > 1 ? "s" : ""}</p><table class="rep"><thead><tr><th>Submitted on</th><th>Type</th><th>Department</th><th>Faculty</th><th>Mobile</th><th>Quarter</th><th>Month</th><th>Report title</th><th>Verification</th><th>Remarks</th><th>Beneficiaries</th><th>NIRF / NISP</th><th>Report file</th><th>Late submission</th><th>Query from department</th><th>Submission</th><th></th></tr></thead><tbody>` +
+    tbl.innerHTML = `<p class="hint" style="margin-bottom:8px">${list.length} report${list.length > 1 ? "s" : ""}</p><table class="rep"><thead><tr><th>Submitted on</th><th>Type</th><th>Department</th><th>Faculty</th><th>Mobile</th><th>Quarter</th><th>Month</th><th>Report title</th><th>Beneficiaries</th><th>NIRF / NISP</th><th>Report file</th><th>Late submission</th><th>Query from department</th><th>Submission</th><th>Verification</th><th>Remarks</th><th></th></tr></thead><tbody>` +
       list.map(r => {
         const opts = VERS.map(v => `<option${v === r.verification ? " selected" : ""}>${esc(v)}</option>`).join("");
         return `<tr class="${isUnread(r) ? "unread" : ""}" data-row="${esc(r.id)}"><td style="white-space:nowrap">${"seen_at" in r ? `<button class="read-dot" data-seen="${esc(r.id)}" title="${isUnread(r) ? "Mark as read" : "Mark as unread"}" aria-label="${isUnread(r) ? "Mark as read" : "Mark as unread"}"></button>` : ""}<b>${IIC.day(r.created_at)}</b><div class="hint">${r.created_at ? esc(new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })) : ""}</div></td><td><span class="tag">${esc(r.type)}</span></td><td>${esc(r.dept)}</td><td>${esc(r.faculty)}${r.email ? `<div class="hint" style="overflow-wrap:anywhere">${esc(r.email)}</div>` : ""}</td><td style="font-variant-numeric:tabular-nums">${esc(r.mobile)}</td>
-          <td style="white-space:nowrap">${esc(IIC.qShort(r.quarter))}</td><td style="white-space:nowrap">${esc(IIC.monthLabel(r.month) || "—")}</td><td style="min-width:220px">${esc(r.title)}<div><select class="actsel" data-act="${esc(r.id)}" aria-label="IIC activity for ${esc(r.title)}">${IICFramework.allOptions(r.iic_activity || "")}</select></div></td><td><select class="vsel v-${IIC.verClass(r.verification)}" data-ver="${esc(r.id)}" aria-label="Verification status for ${esc(r.title)}">${opts}</select>${aiCell(r)}</td><td><textarea class="rem" rows="2" maxlength="1000" data-rem="${esc(r.id)}" aria-label="Remarks for ${esc(r.title)}" placeholder="Add remarks">${esc(r.remarks)}</textarea></td><td style="min-width:120px">${benCell(r)}</td><td style="min-width:170px">${IICFramework.policyCell(r)}</td><td>${fileCell(r)}</td>
+          <td style="white-space:nowrap">${esc(IIC.qShort(r.quarter))}</td><td style="white-space:nowrap">${esc(IIC.monthLabel(r.month) || "—")}</td><td style="min-width:220px">${esc(r.title)}<div><select class="actsel" data-act="${esc(r.id)}" aria-label="IIC activity for ${esc(r.title)}">${IICFramework.allOptions(r.iic_activity || "")}</select></div></td><td style="min-width:120px">${benCell(r)}</td><td style="min-width:170px">${IICFramework.policyCell(r)}</td><td>${fileCell(r)}</td>
           <td style="white-space:nowrap">${lateCell(r)}</td><td style="min-width:160px">${r.query ? `<div class="query">${esc(r.query)}</div>` : '<span class="hint">—</span>'}</td><td>${IIC.subPill(r.submission)}</td>
+          <td><select class="vsel v-${IIC.verClass(r.verification)}" data-ver="${esc(r.id)}" aria-label="Verification status for ${esc(r.title)}">${opts}</select>${aiCell(r)}</td>
+          <td><textarea class="rem" rows="2" maxlength="1000" data-rem="${esc(r.id)}" aria-label="Remarks for ${esc(r.title)}" placeholder="Add remarks">${esc(r.remarks)}</textarea></td>
           <td><button class="btn danger small" data-del-report="${esc(r.id)}">Delete</button></td></tr>`;
       }).join("") + "</tbody></table>";
   }
