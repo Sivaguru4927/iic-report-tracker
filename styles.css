@@ -322,6 +322,15 @@ a.btn{text-decoration:none;display:inline-block;white-space:nowrap}
 
 /* All reports: the table scrolls inside its own box, both down and sideways, with the column names fixed at the top,
    so older reports and the status columns are reached without scrolling the whole page */
-#repTable{max-height:calc(100vh - 120px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+/* All reports: the table scrolls up/down and left/right inside its own box; column headings stay on top */
+#repTable{max-height:clamp(320px,calc(100vh - 170px),900px);max-height:clamp(320px,calc(100dvh - 170px),900px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  border:1px solid var(--line);border-radius:8px;background:var(--surface);scrollbar-width:auto;scrollbar-color:var(--muted) var(--sunk)}
+#repTable::-webkit-scrollbar{width:12px;height:12px}
+#repTable::-webkit-scrollbar-track{background:var(--sunk)}
+#repTable::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px;border:2px solid var(--sunk)}
+#repTable::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+#repTable::-webkit-scrollbar-corner{background:var(--sunk)}
 #repTable > .hint{position:sticky;left:0;padding:8px 10px 0}
+#repTable > .empty{border:0}
 #repTable thead th{position:sticky;top:0;z-index:3;box-shadow:0 1px 0 var(--line)}
+@media (max-width:700px){#repTable{max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px)}}
