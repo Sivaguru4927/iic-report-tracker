@@ -322,3 +322,9 @@ input:not([type="file"]):not([type="checkbox"]), textarea { cursor: text; }
 .read-dot{all:unset;box-sizing:border-box;display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px;border:1.5px solid var(--muted);cursor:var(--book-click)}
 .rep tr.unread .read-dot{background:var(--accent);border-color:var(--accent)}
 .read-dot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* All reports: the table scrolls inside its own box (both ways) with the column names always visible,
+   so the status and the horizontal scroll bar stay in view without scrolling the whole page */
+#repTable{max-height:calc(100vh - 120px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+#repTable > .hint{position:sticky;left:0;padding:8px 10px 0}
+#repTable thead th{position:sticky;top:0;z-index:3;box-shadow:0 1px 0 var(--line)}
