@@ -266,35 +266,7 @@ const THANKS = "Thanks for Submission";
     if (r.drive_id === "missing") return `<div class="filelink"><span title="${esc(r.file_name)}">${esc(r.file_name)}</span><span class="hint">File not found</span></div>`;
     return `<div class="filelink"><span title="${esc(r.file_name)}">${esc(r.file_name)}</span><button class="btn ghost small" data-dl="${esc(r.id)}">Download</button></div>${fm}`;
   }
-  /* A side-scroll bar fixed at the bottom of the screen for the All reports table: the table is wide, and its own
-     scroll bar sits under the last row, so without this you had to scroll to the bottom of the page to move sideways. */
-  const floatBar = (() => {
-    const bar = document.createElement("div"), inner = document.createElement("div");
-    bar.className = "float-scroll"; bar.setAttribute("aria-hidden", "true"); bar.appendChild(inner); document.body.appendChild(bar);
-    let syncing = false;
-    const box = () => $("repTable");
-    function update() {
-      const t = box(), panel = $("tab-reports");
-      if (!t || !panel || panel.hidden) { bar.hidden = true; return; }
-      const r = t.getBoundingClientRect(), wide = t.scrollWidth > t.clientWidth + 1;
-      // show it while the table is on screen but its own scroll bar (at the table's foot) is below the screen
-      const show = wide && r.top < innerHeight - 40 && r.bottom > innerHeight;
-      bar.hidden = !show; if (!show) return;
-      bar.style.left = Math.max(r.left, 0) + "px"; bar.style.width = Math.min(r.width, innerWidth) + "px";
-      inner.style.width = t.scrollWidth + "px";
-      if (!syncing) bar.scrollLeft = t.scrollLeft;
-    }
-    bar.addEventListener("scroll", () => { const t = box(); if (!t) return; syncing = true; t.scrollLeft = bar.scrollLeft; requestAnimationFrame(() => { syncing = false; }); }, { passive: true });
-    document.addEventListener("scroll", e => { const t = box(); if (t && e.target === t && !syncing) bar.scrollLeft = t.scrollLeft; }, { capture: true, passive: true });
-    addEventListener("scroll", update, { passive: true });
-    addEventListener("resize", update);
-    document.addEventListener("click", e => { if (e.target.closest('nav [role="tab"]')) setTimeout(update, 0); });
-    bar.hidden = true;
-    return update;
-  })();
-
   function renderReports() {
-    setTimeout(floatBar, 0);
     unreadBadge();
     const tbl = $("repTable");
     if (tbl.contains(document.activeElement) && document.activeElement.matches("textarea,select")) { repDeferred = true; return; }
