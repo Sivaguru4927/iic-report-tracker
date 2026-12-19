@@ -56,7 +56,7 @@
     </nav>
 
     <!-- DASHBOARD -->
-    <section class="panel" id="tab-dash">
+    <section class="panel" id="tab-dash" data-sub="ov">
       <div class="dashctl">
         <label>Academic year<select id="db_year"></select></label>
         <label>Month<select id="db_month"></select></label>
@@ -64,9 +64,10 @@
         <label>Aided / SF<select id="db_type"><option value="">Aided &amp; SF</option><option>Aided</option><option>SF</option></select></label>
         <label>Count<select id="db_basis" title="Submitted reports excludes rejected ones"><option value="all">Submitted reports</option><option value="verified">Verified only</option></select></label>
       </div>
-      <div class="dashhead"><h2 id="db_yearlabel">IIC year</h2><p class="hint" style="margin:0">Each submitted report counts as one activity (rejected reports are not counted). Click a month or quarter bar to see that period.</p></div>
-      <div class="tiles" id="db_tiles"></div>
-      <div class="dashgrid">
+      <div class="subnav" id="dbSub" role="tablist" aria-label="Dashboard sections"><button type="button" role="tab" data-sub="ov" aria-selected="true">Overview</button><button type="button" role="tab" data-sub="rank" aria-selected="false" tabindex="-1">Department ranking</button><button type="button" role="tab" data-sub="month" aria-selected="false" tabindex="-1">Monthly submission gap</button><button type="button" role="tab" data-sub="cal" aria-selected="false" tabindex="-1">IIC calendar · mandatory activities</button><button type="button" role="tab" data-sub="days" aria-selected="false" tabindex="-1">IIC important day celebrations</button><button type="button" role="tab" data-sub="rnd" aria-selected="false" tabindex="-1">Prescribed R&amp;D activities</button><button type="button" role="tab" data-sub="nisp" aria-selected="false" tabindex="-1">NISP status</button><button type="button" role="tab" data-sub="nirf" aria-selected="false" tabindex="-1">NIRF Innovation 2025</button></div>
+      <div class="dashhead sub-ov"><h2 id="db_yearlabel">IIC year</h2><p class="hint" style="margin:0">Each submitted report counts as one activity (rejected reports are not counted). Click a month or quarter bar to see that period.</p></div>
+      <div class="tiles sub-ov" id="db_tiles"></div>
+      <div class="dashgrid sub-ov">
         <div class="box">
           <h2>Activities by month</h2>
           <p class="hint" style="margin:0">By the month of activity on each report. Click a month to select it.</p>
@@ -78,7 +79,7 @@
           <div class="hbars" id="db_quarters"></div>
         </div>
       </div>
-      <div class="box">
+      <div class="box sub-ov">
         <div class="row" style="justify-content:space-between">
           <div><h2>Toppers and low performers</h2><p class="hint" style="margin:2px 0 0" id="db_plabel"></p></div>
           <div class="seg" id="db_period" role="group" aria-label="Period">
@@ -92,7 +93,7 @@
           <div><h3>Low performers</h3><ol class="lead" id="db_low"></ol></div>
         </div>
       </div>
-      <div class="box">
+      <div class="box sub-rank">
         <h2>Department ranking</h2>
         <p class="hint" style="margin:0">Ranked by activities in the IIC year. Departments with the same count share a rank.</p>
         <div class="scroll" id="db_rank"></div>

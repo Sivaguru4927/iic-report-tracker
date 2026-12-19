@@ -334,3 +334,14 @@ a.btn{text-decoration:none;display:inline-block;white-space:nowrap}
 #repTable > .empty{border:0}
 #repTable thead th{position:sticky;top:0;z-index:3;box-shadow:0 1px 0 var(--line)}
 @media (max-width:700px){#repTable{max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px)}}
+
+/* Dashboard sections in separate tabs (Overview, Department ranking, gap analysis sections) */
+.subnav{display:flex;flex-wrap:wrap;gap:6px}
+.subnav button{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--muted);cursor:pointer}
+.subnav button:hover{color:var(--fg);border-color:var(--accent)}
+.subnav button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+@media (max-width:600px){.subnav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.subnav button{white-space:nowrap;flex:none}}
+#tab-dash:not([data-sub="ov"]) .sub-ov,#tab-dash:not([data-sub="rank"]) .sub-rank{display:none}
+#tab-dash[data-sub="ov"] #fw,#tab-dash[data-sub="rank"] #fw{display:none}
+#tab-dash #fw > .gx{display:none}
+#tab-dash[data-sub="month"] #gx-month,#tab-dash[data-sub="cal"] #gx-cal,#tab-dash[data-sub="days"] #gx-days,#tab-dash[data-sub="rnd"] #gx-rnd,#tab-dash[data-sub="nisp"] #gx-nisp,#tab-dash[data-sub="nirf"] #gx-nirf{display:grid}

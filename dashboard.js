@@ -159,3 +159,24 @@
 
   window.IICDash = { render };
 })();
+
+/* Dashboard sections as separate tabs; the chosen tab is remembered on this browser */
+(function () {
+  const sec = document.getElementById("tab-dash"), bar = document.getElementById("dbSub");
+  if (!sec || !bar) return;
+  const KEY = "iic.dashSub", btns = () => [...bar.querySelectorAll("button[data-sub]")];
+  function show(k, focus) {
+    if (!btns().some(b => b.dataset.sub === k)) k = "ov";
+    sec.dataset.sub = k;
+    btns().forEach(b => { const on = b.dataset.sub === k; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    try { localStorage.setItem(KEY, k); } catch (e) {}
+  }
+  bar.addEventListener("click", e => { const b = e.target.closest("button[data-sub]"); if (b) show(b.dataset.sub); });
+  bar.addEventListener("keydown", e => {
+    const l = btns(), i = l.findIndex(b => b.dataset.sub === sec.dataset.sub);
+    const j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : null;
+    if (j === null) return; e.preventDefault(); show(l[(j + l.length) % l.length].dataset.sub, true);
+  });
+  let k = "ov"; try { k = localStorage.getItem(KEY) || "ov"; } catch (e) {}
+  show(k);
+})();
