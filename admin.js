@@ -534,10 +534,10 @@ const THANKS = "Thanks for Submission";
     $("tiles").innerHTML = tiles.map(([k, v]) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
     const groups = summaryRows();
     if (!groups.length) { $("sumTable").innerHTML = '<div class="empty">Counts appear here once departments or reports are added.</div>'; return; }
-    const tr = (r, cls = "") => `<tr class="${cls}"><td>${cls ? "" : `<span class="tag">${esc(r.type)}</span> `}${esc(r.name)}</td>${r.q.map(v => `<td class="n">${v}</td>`).join("")}<td class="n"><b>${r.total}</b></td><td class="n">${r.verified}</td><td class="n">${r.total - r.verified}</td></tr>`;
+    const tr = (r, cls = "", t = r.type) => `<tr class="${cls}"${t ? ` data-t="${esc(t)}"` : ""}><td>${cls ? "" : `<span class="tag">${esc(r.type)}</span> `}${esc(r.name)}</td>${r.q.map(v => `<td class="n">${v}</td>`).join("")}<td class="n"><b>${r.total}</b></td><td class="n">${r.verified}</td><td class="n">${r.total - r.verified}</td></tr>`;
     const grand = { name: "Consolidated total (Aided + SF)", q: QS.map((_, i) => groups.reduce((s, g) => s + g.tot.q[i], 0)), total: groups.reduce((s, g) => s + g.tot.total, 0), verified: groups.reduce((s, g) => s + g.tot.verified, 0) };
     $("sumTable").innerHTML = `<table><thead><tr><th>Department</th><th class="n">Q1</th><th class="n">Q2</th><th class="n">Q3</th><th class="n">Q4</th><th class="n">Total submitted</th><th class="n">Verified</th><th class="n">Not verified</th></tr></thead><tbody>` +
-      groups.map(g => g.rows.map(r => tr(r)).join("") + tr(g.tot, "sub")).join("") + tr(grand, "grand") + "</tbody></table>";
+      groups.map(g => g.rows.map(r => tr(r)).join("") + tr(g.tot, "sub", g.rows[0] && g.rows[0].type)).join("") + tr(grand, "grand", "") + "</tbody></table>";
 
   }
 
@@ -778,4 +778,25 @@ const THANKS = "Thanks for Submission";
         ? "Supabase did not answer. Open supabase.com: if the project shows \"Paused\", click Restore. Also check the Project URL in config.js."
         : ((e && e.message) || String(e))));
   sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") showLogin(); });
+})();
+
+/* Summary sections as separate tabs; the chosen tab is remembered on this browser */
+(function () {
+  const sec = document.getElementById("tab-summary"), bar = document.getElementById("sumSub");
+  if (!sec || !bar) return;
+  const KEY = "iic.sumSub", btns = () => [...bar.querySelectorAll("button[data-sub]")];
+  function show(k, focus) {
+    if (!btns().some(b => b.dataset.sub === k)) k = "Aided";
+    sec.dataset.sub = k;
+    btns().forEach(b => { const on = b.dataset.sub === k; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    try { localStorage.setItem(KEY, k); } catch (e) {}
+  }
+  bar.addEventListener("click", e => { const b = e.target.closest("button[data-sub]"); if (b) show(b.dataset.sub); });
+  bar.addEventListener("keydown", e => {
+    const l = btns(), i = l.findIndex(b => b.dataset.sub === sec.dataset.sub);
+    const j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? l.length - 1 : null;
+    if (j === null) return; e.preventDefault(); show(l[(j + l.length) % l.length].dataset.sub, true);
+  });
+  let k = "Aided"; try { k = localStorage.getItem(KEY) || "Aided"; } catch (e) {}
+  show(k);
 })();

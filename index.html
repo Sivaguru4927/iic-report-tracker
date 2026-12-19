@@ -131,18 +131,19 @@
     </section>
 
     <!-- SUMMARY -->
-    <section class="panel" id="tab-summary" hidden>
+    <section class="panel" id="tab-summary" data-sub="Aided" hidden>
       <div class="tiles" id="tiles"></div>
-      <div class="box">
+      <div class="subnav" id="sumSub" role="tablist" aria-label="Summary sections"><button type="button" role="tab" data-sub="Aided" aria-selected="true">Aided</button><button type="button" role="tab" data-sub="SF" aria-selected="false" tabindex="-1">SF</button><button type="button" role="tab" data-sub="cat" aria-selected="false" tabindex="-1">Reports by activity type</button></div>
+      <div class="box sum-dept">
         <div class="row" style="justify-content:space-between">
-          <h2>Department-wise submitted reports</h2>
+          <h2>Department-wise submitted reports<span class="sum-lab l-Aided"> · Aided</span><span class="sum-lab l-SF"> · SF</span></h2>
           <div class="row"><button class="btn ghost small" type="button" id="xlsxSummary">Download Excel</button>
           <button class="btn ghost small" type="button" id="pdfSummary">Download PDF</button></div>
         </div>
         <p class="hint">Counts reports marked <b>Submitted</b>, by quarter. The last two columns show how many of those are verified.</p>
         <div class="scroll" id="sumTable"></div>
       </div>
-      <div class="box">
+      <div class="box sum-cat">
         <div class="row" style="justify-content:space-between">
           <h2>Reports by activity type</h2>
           <div class="row">

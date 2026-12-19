@@ -345,3 +345,9 @@ a.btn{text-decoration:none;display:inline-block;white-space:nowrap}
 #tab-dash[data-sub="ov"] #fw,#tab-dash[data-sub="rank"] #fw{display:none}
 #tab-dash #fw > .gx{display:none}
 #tab-dash[data-sub="month"] #gx-month,#tab-dash[data-sub="cal"] #gx-cal,#tab-dash[data-sub="days"] #gx-days,#tab-dash[data-sub="rnd"] #gx-rnd,#tab-dash[data-sub="nisp"] #gx-nisp,#tab-dash[data-sub="nirf"] #gx-nirf{display:grid}
+
+/* Summary sections in separate tabs: Aided, SF, Reports by activity type */
+#tab-summary[data-sub="cat"] .sum-dept,#tab-summary:not([data-sub="cat"]) .sum-cat{display:none}
+#tab-summary[data-sub="Aided"] #sumTable tr[data-t="SF"],#tab-summary[data-sub="SF"] #sumTable tr[data-t="Aided"]{display:none}
+#tab-summary .sum-lab{display:none;color:var(--accent)}
+#tab-summary[data-sub="Aided"] .sum-lab.l-Aided,#tab-summary[data-sub="SF"] .sum-lab.l-SF{display:inline}
