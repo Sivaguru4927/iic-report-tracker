@@ -371,16 +371,16 @@ const AI_CHECKS_ = [
   ['T3',  'Details block filled in: Date (dd.mm.yyyy), Time, Duration, Participants Internal (student no. / faculty no.) and External, Activity Category (Calendar Activity / MIC / Celebration / Self Driven), Theme, Activity Lead By (Institute Council or Student Council), Level of the Activity (one of 1–4), Mode (Online with platform, or Offline with venue)', true],
   ['T4',  'Department in the report matches the submission, and the event date falls in the submitted month of activity', true],
   ['T5',  'Expert / Speakers details: number of experts engaged, and for each expert the name, designation, organisation and a brief profile', true],
-  ['T6',  'Outcome of the Activity section is written', false],
+  ['T6',  'Outcome of the Activity section is written', true],
   ['T7',  'Objective section of at least about 100 words', false],
-  ['T8',  'Benefits section of at least about 250 words', false],
-  ['T9',  'Brief Description of the Event of at least about 500 words', false],
+  ['T8',  'Benefits section of at least about 200 words', false],
+  ['T9',  'Brief Description of the Event of at least about 300 words', false],
   ['T10', 'Photographs of the event ([IMAGE] markers) with a suitable caption under each photograph', true],
-  ['T11', 'Key Highlights of the Program of at least about 250 words', false],
+  ['T11', 'Key Highlights of the Program of at least about 200 words', false],
   ['T12', 'Feedback / Reflection with 2–3 participant feedback entries', true],
   ['T13', 'Organizing Team Member Details: the important team members and their roles', false],
-  ['T14', 'Supportive documents attached as images: Permission Letter for the Event, Poster of the Event, and Participant Attendance details (registration list with signatures, signed by the event coordinator and HoD)', true],
-  ['T15', 'Social Media Link section with the event post links (Facebook #psgcas, Twitter #psgcasiicedc, Instagram #psgcasedc)', false],
+  ['T14', 'Supportive documents attached as images: Permission Letter for the Event, Poster of the Event, and Participant Attendance details (registration list); the LAST page of the attendance sheet must be signed by the event coordinator and the HoD (see ATTENDANCE SIGNATURES)', true],
+  ['T15', 'Social Media Link section with at least ONE link to a post of the event on any social media (Facebook, Twitter / X, Instagram, LinkedIn, YouTube or similar); one link is enough', false],
   ['T16', 'No template placeholders left unfilled: blank lines (____), "dd.mm.yyyy", "00:00 AM/PM", "(Eg: …)", both options left in "Institute Council / Student Council" or "1/ 2/ 3/ 4"', true],
   ['T17', 'Date, time, venue, participant numbers and speaker names are the same everywhere they appear; no claims of results (patents, start-ups, funding) without details', true],
   ['T18', 'Formal English, written in the third person and past tense; no slang or emoji', false],
@@ -450,11 +450,36 @@ function docxText_(blob) {
   const cut = body.search(/Title of the Event|Programme Title|Date\s*[:\t]/i);
   const top = cut > 0 ? body.slice(0, cut) : body.slice(0, 600);
   const text = (head ? '[PAGE HEADER]\n' + head + '\n[END OF PAGE HEADER]\n\n' : '') + body;
-  return { text: text, images: Math.max(0, imgs(body) - imgs(top)), logos: Math.min(imgs(head) + imgs(top), 9),
+  return { text: text, attend: attendancePage_(parts, doc.getDataAsString('UTF-8')), images: Math.max(0, imgs(body) - imgs(top)), logos: Math.min(imgs(head) + imgs(top), 9),
            words: (body.replace(/\[IMAGE\]/g, '').match(/\S+/g) || []).length };
 }
 
-function aiCall_(system, user) {
+// The image of the last page of the attendance sheet: the last picture after the "Attendance" heading
+// (or the last picture in the report), so the AI can see whether it is signed. null when there is none it can read.
+function attendancePage_(parts, xml) {
+  try {
+    const relsF = parts.find(b => b.getName() === 'word/_rels/document.xml.rels');
+    if (!relsF) return null;
+    const rels = {}, rx = /<Relationship\b[^>]*>/g; let m;
+    const rs = relsF.getDataAsString('UTF-8');
+    while ((m = rx.exec(rs))) { const id = /Id="([^"]+)"/.exec(m[0]), t = /Target="([^"]+)"/.exec(m[0]); if (id && t) rels[id[1]] = t[1]; }
+    const pics = [], px = /(?:r:embed|r:id)="(rId[^"]+)"/g;
+    while ((m = px.exec(xml))) { const t = rels[m[1]]; if (t && /media\//.test(t)) pics.push({ at: m.index, path: 'word/' + t.replace(/^\.?\//, '').replace(/^\/?word\//, '') }); }
+    if (!pics.length) return null;
+    let att = -1; const ax = /Attendance/gi; while ((m = ax.exec(xml))) att = m.index;
+    const after = pics.filter(p => p.at > att);
+    const pick = (after.length ? after : pics)[(after.length ? after : pics).length - 1];
+    const f = parts.find(b => b.getName() === pick.path);
+    if (!f) return null;
+    const ext = (/\.(\w+)$/.exec(pick.path) || [])[1] || '';
+    const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }[ext.toLowerCase()];
+    const bytes = f.getBytes();
+    if (!mime || bytes.length > 4 * 1024 * 1024) return null;      // the AI can't read emf/wmf/tiff; very large pictures are skipped
+    return { mime: mime, data: Utilities.base64Encode(bytes) };
+  } catch (e) { console.warn('Attendance page not read: ' + e); return null; }
+}
+
+function aiCall_(system, user, image) {
   const key = PropertiesService.getScriptProperties().getProperty('AI_API_KEY');
   let url, o, pick, gem, noThink = false, model = AI_MODEL;
   if (AI_PROVIDER === 'gemini') {
@@ -464,7 +489,7 @@ function aiCall_(system, user) {
       else if (/^gemini-[3-9]/.test(model) && !/lite/.test(model) && !noThink) gc.thinkingConfig = { thinkingLevel: 'low' };            // newer models: think briefly = much faster
       url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
       o = { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
-            payload: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: gc }) };
+            payload: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }].concat(image ? [{ inline_data: { mime_type: image.mime, data: image.data } }] : []) }], generationConfig: gc }) };
     };
     gem(model);
     pick = j => ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
@@ -472,7 +497,7 @@ function aiCall_(system, user) {
     url = 'https://api.anthropic.com/v1/messages';
     o = { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
           headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-          payload: JSON.stringify({ model: AI_MODEL, max_tokens: 8000, temperature: 0.1, system: system, messages: [{ role: 'user', content: user }] }) };
+          payload: JSON.stringify({ model: AI_MODEL, max_tokens: 8000, temperature: 0.1, system: system, messages: [{ role: 'user', content: image ? [{ type: 'image', source: { type: 'base64', media_type: image.mime, data: image.data } }, { type: 'text', text: user }] : user }] }) };
     pick = j => j.content.filter(c => c.type === 'text').map(c => c.text).join('');
   }
   // The AI service is sometimes busy (429 / 5xx, common on Gemini's free tier): wait and try again, the last time with the
@@ -550,6 +575,11 @@ const AI_SYSTEM_ = [
   'NISP items:',
   NISP_ITEMS_.map(c => c[0] + ' ' + c[1]).join('\n'),
   '',
+  'ATTENDANCE SIGNATURES (T14): when an image is attached to the message, it is the last page of the participant attendance sheet.',
+  'Look at it: T14 passes only if the attendance sheet, the poster and the permission letter are in the report AND this last page shows',
+  'handwritten signatures of the event coordinator and the HoD (usually at the bottom). If the image has no such signatures, or is not an',
+  'attendance sheet, T14 fails: say so in the note and ask for a signed last page. When no image is attached, judge from the report text.',
+  '',
   'CHECKS:',
   AI_CHECKS_.map(c => c[0] + ' ' + c[1]).join('\n'),
   '',
@@ -570,9 +600,10 @@ function reviewOne_(r, blob) {
     'Department: ' + r.type + ' – ' + r.dept, 'Faculty: ' + r.faculty, 'Quarter: ' + r.quarter,
     'Month of activity: ' + (r.month || ''), 'Report title: ' + r.title,
     'Activity type selected: ' + activityLabel_(r.iic_activity),
-    'Word file: ' + d.words + ' words, ' + d.images + ' images in the body, ' + d.logos + ' image(s) in the header area (logos)'
+    'Word file: ' + d.words + ' words, ' + d.images + ' images in the body, ' + d.logos + ' image(s) in the header area (logos)',
+    'Last attendance page: ' + (d.attend ? 'attached as an image' : 'no readable image found')
   ].join('\n');
-  const res = aiCall_(AI_SYSTEM_, 'SUBMISSION DETAILS\n' + meta + '\n\n<report>\n' + d.text.slice(0, 60000) + '\n</report>');
+  const res = aiCall_(AI_SYSTEM_, 'SUBMISSION DETAILS\n' + meta + '\n\n<report>\n' + d.text.slice(0, 60000) + '\n</report>', d.attend);
   // the score and decision are worked out here, not by the AI, so they follow the rules exactly
   const byId = {}; (res.checks || []).forEach(c => { if (c && c.id) byId[String(c.id).toUpperCase()] = c; });
   const checks = AI_CHECKS_.map(([id, what, critical]) => {
