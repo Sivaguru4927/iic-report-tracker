@@ -198,8 +198,11 @@
         <div class="scroll" id="fu_table"></div>
       </div>
       <div class="box">
-        <h2>Reports with fund utilisation</h2>
-        <p class="hint" style="margin:0">Every report in this IIC year where the department said funds were utilised, newest first.</p>
+        <div class="row" style="justify-content:space-between;align-items:flex-end">
+          <div><h2>Department fund utilisation</h2><p class="hint" style="margin:2px 0 0">Choose a department that has used funds to see the details of its utilisation. Rejected reports are not counted.</p></div>
+          <label class="fu-pick">Department<select id="fu_dept"></select></label>
+        </div>
+        <div id="fu_detail"></div>
         <div class="scroll" id="fu_list"></div>
       </div>
     </section>

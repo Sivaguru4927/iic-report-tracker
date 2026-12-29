@@ -365,3 +365,8 @@ input.fund-in{width:150px;min-width:120px;text-align:right;font-size:13px;paddin
 .fu-tbl .lock{vertical-align:-1px;margin-left:3px;opacity:.75}
 .fu-tbl td.neg,.fu-tbl .hint.neg{color:var(--bad);font-weight:600}
 .fu-tbl tr.grand td.frz{background:inherit;color:inherit}
+.fu-pick{min-width:min(100%,340px)}
+#fu_detail .tile .v{font-size:24px}
+#fu_detail .tile .v.neg{color:var(--bad)}
+.fu-tbl .linkbtn{all:unset;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:var(--book-click)}
+.fu-tbl .linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

@@ -28,7 +28,13 @@
 
   function init() {
     inited = true;
-    ["fu_year", "fu_type"].forEach(id => $(id) && $(id).addEventListener("change", () => render(last)));
+    ["fu_year", "fu_type", "fu_dept"].forEach(id => $(id) && $(id).addEventListener("change", () => render(last)));
+    // clicking a department's name in the table opens its details below
+    $("fu_table").addEventListener("click", e => {
+      const b = e.target.closest("[data-fu-pick]"); if (!b || !$("fu_dept")) return;
+      $("fu_dept").value = b.dataset.fuPick; render(last);
+      $("fu_dept").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
     const tbl = $("fu_table");
     tbl.addEventListener("change", async e => {
       const inp = e.target.closest("input[data-fund]"); if (!inp) return;
@@ -90,20 +96,44 @@
         <th class="n frz" title="Added up from the reports; can't be typed">Fund utilised (₹) ${LOCK}</th>
         <th class="n frz" title="Fund allocated minus fund utilised; can't be typed">Balance (₹) ${LOCK}</th>
         <th class="n">Reports using funds</th></tr></thead><tbody>` +
-      d.rows.map(x => `<tr><td><span class="tag">${esc(x.type)}</span></td><td style="min-width:160px">${esc(x.dept)}</td>
+      d.rows.map(x => `<tr><td><span class="tag">${esc(x.type)}</span></td><td style="min-width:160px">${x.count ? `<button type="button" class="linkbtn" data-fu-pick="${esc(x.type + "|" + x.dept)}" title="See how this department used its fund">${esc(x.dept)}</button>` : esc(x.dept)}</td>
         <td class="n"><input class="fund-in" type="number" inputmode="decimal" min="0" step="1" data-fund="${esc(x.id)}" value="${x.allocated || ""}" placeholder="0" aria-label="Fund allocated to ${esc(x.dept)} (${esc(x.type)})"${canEdit ? "" : " disabled"}></td>
         <td class="n frz">${money(x.used)}</td>
         <td class="n frz${x.balance < 0 ? " neg" : ""}">${money(x.balance)}${x.balance < 0 ? '<div class="hint neg">Over by ' + money(-x.balance) + "</div>" : ""}</td>
         <td class="n">${x.count || "—"}</td></tr>`).join("") +
       `<tr class="grand"><td colspan="2">Total</td><td class="n">${money(d.tot.allocated)}</td><td class="n">${money(d.tot.used)}</td><td class="n">${money(d.tot.balance)}</td><td class="n">${d.tot.count}</td></tr></tbody></table>`;
-    const lt = $("fu_list");
-    lt.innerHTML = !d.list.length ? '<div class="empty">No reports with fund utilisation in this IIC year yet.</div>'
-      : `<table class="rep"><thead><tr><th>Submitted on</th><th>Department</th><th>Month</th><th>Report title</th><th class="n">Amount utilised (₹)</th><th>Reason for the fund utilisation</th><th>Verification</th></tr></thead><tbody>` +
-        d.list.map(r => `<tr><td style="white-space:nowrap">${day(r.created_at || r.createdAt)}</td><td style="min-width:130px">${esc(r.dept)}<div><span class="tag">${esc(r.type)}</span></div></td>
-          <td style="white-space:nowrap">${esc(monthLabel(r.month))}</td><td style="min-width:200px">${esc(r.title)}</td>
-          <td class="n" style="white-space:nowrap">${money(r.fund_amount ?? r.fundAmount)}</td><td style="min-width:220px">${esc(r.fund_reason ?? r.fundReason)}</td>
-          <td>${esc(r.verification || "")}</td></tr>`).join("") + "</tbody></table>";
+    renderDept(d);
     if ($("fu_dl")) $("fu_dl").hidden = !d.rows.length || api.noDownload;
+  }
+
+  // Department fund utilisation: a dropdown of the departments that used funds; choosing one shows its details
+  function renderDept(d) {
+    const sel = $("fu_dept"), using = d.rows.filter(x => x.count > 0), prev = sel ? sel.value : "";
+    if (sel) {
+      sel.innerHTML = `<option value="">All departments using funds (${using.length})</option>` +
+        using.map(x => `<option value="${esc(x.type + "|" + x.dept)}">${esc(x.dept)} (${esc(x.type)}) · ${esc(money(x.used))} · ${x.count} report${x.count > 1 ? "s" : ""}</option>`).join("");
+      sel.value = using.some(x => x.type + "|" + x.dept === prev) ? prev : "";
+    }
+    const pick = sel && sel.value ? using.find(x => x.type + "|" + x.dept === sel.value) : null;
+    const det = $("fu_detail"), lt = $("fu_list");
+    const list = pick ? d.list.filter(r => r.type === pick.type && r.dept === pick.dept) : d.list;
+    if (det) det.innerHTML = !pick ? "" :
+      `<h3 style="margin:0 0 8px">${esc(pick.dept)} <span class="tag">${esc(pick.type)}</span> · IIC year ${esc(ayLabel(d.Y))}</h3>
+       <div class="tiles">
+         <div class="tile"><div class="v">${esc(money(pick.allocated))}</div><div class="k">Fund allocated</div></div>
+         <div class="tile"><div class="v">${esc(money(pick.used))}</div><div class="k">Fund utilised</div></div>
+         <div class="tile"><div class="v${pick.balance < 0 ? " neg" : ""}">${esc(money(pick.balance))}</div><div class="k">${pick.balance < 0 ? "Over the allocation" : "Balance"}</div></div>
+         <div class="tile"><div class="v">${pick.count}</div><div class="k">Report${pick.count > 1 ? "s" : ""} using funds</div></div>
+       </div>`;
+    if (!list.length) { lt.innerHTML = '<div class="empty">No reports with fund utilisation in this IIC year yet.</div>'; return; }
+    const sum = list.reduce((s, r) => s + num(r.fund_amount ?? r.fundAmount), 0);
+    lt.innerHTML = `<table class="rep fu-list"><thead><tr><th>Submitted on</th>${pick ? "<th>Faculty</th>" : "<th>Department</th>"}<th>Month</th><th>Report title</th><th class="n">Amount utilised (₹)</th><th>Reason for the fund utilisation</th><th>Verification</th></tr></thead><tbody>` +
+      list.map(r => `<tr><td style="white-space:nowrap">${day(r.created_at || r.createdAt)}</td>` +
+        (pick ? `<td style="min-width:120px">${esc(r.faculty)}</td>` : `<td style="min-width:130px">${esc(r.dept)}<div><span class="tag">${esc(r.type)}</span></div></td>`) +
+        `<td style="white-space:nowrap">${esc(monthLabel(r.month))}</td><td style="min-width:200px">${esc(r.title)}</td>
+        <td class="n" style="white-space:nowrap">${money(r.fund_amount ?? r.fundAmount)}</td><td style="min-width:220px">${esc(r.fund_reason ?? r.fundReason)}</td>
+        <td>${esc(r.verification || "")}</td></tr>`).join("") +
+      `<tr class="sub"><td colspan="4">Total · ${list.length} report${list.length > 1 ? "s" : ""}</td><td class="n" style="white-space:nowrap">${money(sum)}</td><td colspan="2"></td></tr></tbody></table>`;
   }
 
   window.IICFunds = api;
