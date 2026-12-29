@@ -65,16 +65,18 @@
     (state.depts || []).forEach(d => keys.set(d.type + "|" + d.name, { type: d.type, dept: d.name }));
     yr.forEach(({ r }) => { if (usedOf(r) && !keys.has(r.type + "|" + r.dept)) keys.set(r.type + "|" + r.dept, { type: r.type, dept: r.dept }); });
     const funds = state.funds || {};
-    const rows = [...keys.values()].filter(k => !T || k.type === T)
+    const all = [...keys.values()].filter(k => !T || k.type === T)
       .sort((a, b) => byName(a.type, b.type) || byName(a.dept, b.dept))
       .map(k => {
         const id = fid(Y, k.type, k.dept), mine = yr.filter(x => x.r.type === k.type && x.r.dept === k.dept && usedOf(x.r));
         const allocated = num(funds[id] && funds[id].allocated), used = mine.reduce((s, x) => s + usedOf(x.r), 0);
         return { id, ...k, allocated, used, balance: allocated - used, count: mine.length };
       });
+    const others = all.filter(x => !(x.allocated > 0 || x.count > 0));
+    const rows = all.filter(x => x.allocated > 0 || x.count > 0);
     const list = yr.filter(x => usedOf(x.r) && (!T || x.r.type === T)).sort((a, b) => b.d - a.d || byName(a.r.dept, b.r.dept)).map(x => x.r);
     const tot = rows.reduce((s, x) => ({ allocated: s.allocated + x.allocated, used: s.used + x.used, balance: s.balance + x.balance, count: s.count + x.count }), { allocated: 0, used: 0, balance: 0, count: 0 });
-    return { Y, T, rows, list, tot, years: [...new Set([ayOf(now), ...reps.map(x => ayOf(x.d))])].sort((a, b) => b - a) };
+    return { Y, T, rows, others, list, tot, years: [...new Set([ayOf(now), ...reps.map(x => ayOf(x.d))])].sort((a, b) => b - a) };
   }
 
   function render(state) {
@@ -91,7 +93,8 @@
     const d = data(last);
     $("fu_label").textContent = "IIC year " + ayLabel(d.Y) + (d.T ? " · " + d.T : " · Aided & SF");
     const canEdit = !!api.save;
-    if (!d.rows.length) { tbl.innerHTML = '<div class="empty">No departments yet. Add them in Departments &amp; faculty.</div>'; }
+    renderAdd(d, canEdit);
+    if (!d.rows.length) { tbl.innerHTML = '<div class="empty">No department has a fund allocated or has used funds in this IIC year yet. Use <b>Allocate a fund</b> above to add one.</div>'; }
     else tbl.innerHTML = `<table class="rep fu-tbl"><thead><tr><th>Aided / SF</th><th>Department</th><th class="n">Fund allocated (₹)</th>
         <th class="n frz" title="Added up from the reports; can't be typed">Fund utilised (₹) ${LOCK}</th>
         <th class="n frz" title="Fund allocated minus fund utilised; can't be typed">Balance (₹) ${LOCK}</th>
@@ -104,6 +107,39 @@
       `<tr class="grand"><td colspan="2">Total</td><td class="n">${money(d.tot.allocated)}</td><td class="n">${money(d.tot.used)}</td><td class="n">${money(d.tot.balance)}</td><td class="n">${d.tot.count}</td></tr></tbody></table>`;
     renderDept(d);
     if ($("fu_dl")) $("fu_dl").hidden = !d.rows.length || api.noDownload;
+  }
+
+  // "Allocate a fund": departments not yet in the table (no allocation and no fund use this year)
+  function renderAdd(d, canEdit) {
+    let box = $("fu_add");
+    if (!box) {
+      box = document.createElement("div"); box.id = "fu_add"; box.className = "fu-add";
+      box.innerHTML = `<label>Allocate a fund to a department<select id="fu_newDept"></select></label>
+        <label>Fund allocated (₹)<input id="fu_newAmt" type="number" inputmode="decimal" min="1" step="1" placeholder="e.g. 25000"></label>
+        <button class="btn small" type="button" id="fu_addBtn">Add</button>`;
+      $("fu_table").before(box);
+      $("fu_addBtn").addEventListener("click", async () => {
+        const m = $("fu_msg"), key = $("fu_newDept").value, v = Number($("fu_newAmt").value);
+        if (!key) { m.className = "msg err"; m.textContent = "Choose the department to allocate a fund to."; return; }
+        if (!(v > 0 && v <= 100000000)) { m.className = "msg err"; m.textContent = "Enter the fund allocated in rupees."; $("fu_newAmt").focus(); return; }
+        if (!api.save) { m.className = "msg err"; m.textContent = "Saving fund allocations isn't set up yet."; return; }
+        const [type, ...rest] = key.split("|"), dept = rest.join("|"), y = +$("fu_year").value;
+        m.className = "msg"; m.textContent = "Saving…"; $("fu_addBtn").disabled = true;
+        try {
+          await api.save(fid(y, type, dept), { year: y, type, dept, allocated: Math.round(v * 100) / 100 });
+          m.className = "msg ok"; m.textContent = "Added: " + dept + " (" + type + ") · fund allocated " + money(v);
+          $("fu_newDept").value = ""; $("fu_newAmt").value = "";
+        } catch (err) { m.className = "msg err"; m.textContent = err.message || String(err); }
+        $("fu_addBtn").disabled = false;
+        render(last);
+      });
+    }
+    box.hidden = !canEdit;
+    const sel = $("fu_newDept"); if (document.activeElement === sel) return;
+    const prev = sel.value;
+    sel.innerHTML = `<option value="">${d.others.length ? "Select department…" : "All departments are already listed"}</option>` +
+      d.others.map(x => `<option value="${esc(x.type + "|" + x.dept)}">${esc(x.dept)} (${esc(x.type)})</option>`).join("");
+    sel.value = d.others.some(x => x.type + "|" + x.dept === prev) ? prev : "";
   }
 
   // Department fund utilisation: a dropdown of the departments that used funds; choosing one shows its details

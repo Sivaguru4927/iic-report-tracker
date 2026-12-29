@@ -370,3 +370,6 @@ input.fund-in{width:150px;min-width:120px;text-align:right;font-size:13px;paddin
 #fu_detail .tile .v.neg{color:var(--bad)}
 .fu-tbl .linkbtn{all:unset;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:var(--book-click)}
 .fu-tbl .linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fu-add{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px;border:1px dashed var(--line);border-radius:8px;background:var(--sunk)}
+.fu-add label{flex:1 1 220px;min-width:0}
+.fu-add label:nth-child(2){flex:0 1 180px}
