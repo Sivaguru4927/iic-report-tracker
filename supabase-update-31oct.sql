@@ -1,3 +1,7 @@
+-- OUT OF DATE: do not run this file again. It puts back an old report guard that stops the Apps Script
+-- (moving files to Drive, AI check) with "Not allowed.". Its changes are already in the newer files.
+do $$ begin raise exception 'This SQL file is out of date and was not run. Use supabase-fix-service-guard.sql instead.'; end $$;
+
 -- =====================================================================
 -- UPDATE FOR AN EXISTING SETUP (31 Oct 2026)
 -- Adds: Queries / Difficulties field (field 10) + Queries tab.
