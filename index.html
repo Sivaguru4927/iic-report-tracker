@@ -51,6 +51,7 @@
       <button role="tab" data-tab="reports" aria-selected="false">All reports <span class="badge" id="rBadge" hidden title="Unread reports"></span></button>
       <button role="tab" data-tab="summary" aria-selected="false">Summary</button>
       <button role="tab" data-tab="queries" aria-selected="false">Queries <span class="badge" id="qBadge" hidden></span></button>
+      <button role="tab" data-tab="funds" aria-selected="false">Fund utilisation</button>
       <button role="tab" data-tab="depts" aria-selected="false">Departments &amp; faculty</button>
       <button role="tab" data-tab="emails" aria-selected="false">Emails</button>
     </nav>
@@ -181,6 +182,28 @@
       </div>
     </section>
 
+    <!-- FUND UTILISATION -->
+    <section class="panel" id="tab-funds" hidden>
+      <div class="box">
+        <div class="row" style="justify-content:space-between">
+          <div><h2>Fund utilisation</h2><p class="hint" style="margin:2px 0 0" id="fu_label">IIC year</p></div>
+          <div class="row" id="fu_dl" hidden><button class="btn ghost small" type="button" id="xlsxFunds">Download Excel</button><button class="btn ghost small" type="button" id="pdfFunds">Download PDF</button></div>
+        </div>
+        <div class="filters">
+          <select id="fu_year" aria-label="IIC year"></select>
+          <select id="fu_type" aria-label="Filter by Aided or SF"><option value="">Aided &amp; SF</option><option>Aided</option><option>SF</option></select>
+        </div>
+        <p class="hint" style="margin:0">Type the <b>fund allocated</b> to each department for the IIC year; it saves on its own. <b>Fund utilised</b> is added up from the amounts departments enter when they submit a report (rejected reports are not counted), and <b>Balance</b> = allocated − utilised. Both are locked.</p>
+        <span class="msg" id="fu_msg" role="status"></span>
+        <div class="scroll" id="fu_table"></div>
+      </div>
+      <div class="box">
+        <h2>Reports with fund utilisation</h2>
+        <p class="hint" style="margin:0">Every report in this IIC year where the department said funds were utilised, newest first.</p>
+        <div class="scroll" id="fu_list"></div>
+      </div>
+    </section>
+
     <!-- DEPARTMENTS -->
     <section class="panel" id="tab-depts" hidden>
       <form class="box" id="deptForm" novalidate>
@@ -285,6 +308,7 @@
 <script src="framework.js"></script>
 <script src="dashboard.js"></script>
 <script src="categories.js"></script>
+<script src="funds.js"></script>
 <script src="admin.js"></script>
 <script src="cursor.js"></script>
 </body>

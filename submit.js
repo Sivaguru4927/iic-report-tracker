@@ -130,6 +130,15 @@
 
   function msg(kind, text) { const m = $("s_msg"); m.className = "msg" + (kind ? " " + kind : ""); m.textContent = text; }
 
+  /* ---------- fund utilisation (field 10): Yes shows the amount and the reason ---------- */
+  function showFund() {
+    const yes = $("s_fund").value === "Yes";
+    $("s_fundMore").hidden = !yes;
+    $("s_fundAmt").required = yes; $("s_fundWhy").required = yes;
+  }
+  function resetFund() { $("s_fund").value = ""; $("s_fundAmt").value = ""; $("s_fundWhy").value = ""; showFund(); }
+  $("s_fund").addEventListener("change", () => { showFund(); if ($("s_fund").value === "Yes") $("s_fundAmt").focus(); });
+
   /* ---------- submit ---------- */
   $("subForm").addEventListener("submit", async e => {
     e.preventDefault();
@@ -146,12 +155,17 @@
     if (miss.length) { msg("err", "Please fill: " + miss.join(", ") + "."); return; }
     // Either the report (title + file), or a query explaining why it can't be submitted
     if (!picked && !query) {
-      msg("err", title ? "Attach the Word file (field 10), or describe your difficulty in field 11."
-                       : "Attach your report (fields 8 to 10), or describe your difficulty in field 11.");
+      msg("err", title ? "Attach the Word file (field 11), or describe your difficulty in field 12."
+                       : "Attach your report (fields 8 to 11), or describe your difficulty in field 12.");
       return;
     }
     if (picked && !title) { msg("err", "Please fill: Report title."); return; }
     if (picked && !$("s_act").value) { msg("err", "Please choose the Activity type (field 8)."); return; }
+    // field 10: fund utilisation (asked with every report)
+    const fundUsed = $("s_fund").value === "Yes", fundAmt = Number($("s_fundAmt").value), fundWhy = $("s_fundWhy").value.trim();
+    if (picked && !$("s_fund").value) { msg("err", "Please choose Yes or No for Fund utilisation (field 10)."); $("s_fund").focus(); return; }
+    if (picked && fundUsed && !(fundAmt > 0 && fundAmt <= 10000000)) { msg("err", "Enter the amount utilised in rupees (field 10a)."); $("s_fundAmt").focus(); return; }
+    if (picked && fundUsed && fundWhy.length < 3) { msg("err", "Please give the reason for the fund utilisation (field 10b)."); $("s_fundWhy").focus(); return; }
     const win = IIC.monthWindow($("s_month").value), late = win && win.state === "closed";
     // the deadline doesn't apply to a signed-in coordinator adding a previous month's report
     if (picked && IIC.windowMessage($("s_month").value) && !(IIC.coordinator && late)) { msg("err", IIC.windowMessage($("s_month").value)); return; }
@@ -186,7 +200,8 @@
     // ---- report (with an optional query) ----
     const id = crypto.randomUUID();
     const path = id + "/" + IIC.safeName(picked.name);
-    const rec = { id, ...base, title, file_path: path, file_name: picked.name, file_size: picked.size, query, iic_activity: $("s_act").value };
+    const rec = { id, ...base, title, file_path: path, file_name: picked.name, file_size: picked.size, query, iic_activity: $("s_act").value,
+                  fund_used: fundUsed, fund_amount: fundUsed ? Math.round(fundAmt * 100) / 100 : null, fund_reason: fundUsed ? fundWhy : null };
     if (wasFormatted) rec.formatted = true;
     if (IIC.coordinator && late) rec.remarks = "Late entry added by the CII&E coordinator on " + IIC.day(new Date().toISOString()) + ".";
     $("s_btn").disabled = true; $("s_file").disabled = true; $("s_btn").textContent = "Uploading…";
@@ -202,7 +217,7 @@
       if (query) await sb.from("queries").insert({ ...base, report_id: id, title, query });   // also listed in the Queries tab
 
       msg("", "");
-      showDone("Report submitted", [...who, ["Activity type", IICFramework.labelOf(rec.iic_activity)], ["Report title", rec.title], ["File", rec.file_name], ["Queries / Difficulties", rec.query || "—"]]);
+      showDone("Report submitted", [...who, ["Activity type", IICFramework.labelOf(rec.iic_activity)], ["Report title", rec.title], ["Fund utilisation", rec.fund_used ? "Yes · ₹ " + rec.fund_amount.toLocaleString("en-IN") + " · " + rec.fund_reason : "No"], ["File", rec.file_name], ["Queries / Difficulties", rec.query || "—"]]);
       lastId = id; queryMode = false; renderDone();
       loadHist(); startPolling();
     } catch (err) {
@@ -213,7 +228,7 @@
   });
 
   $("s_another").addEventListener("click", () => {
-    lastId = null; stopPolling(); picked = null; fmtNote = ""; wasFormatted = false; $("s_file").value = ""; $("s_title").value = ""; $("s_query").value = ""; $("s_q").value = ""; IIC.fillMonths("s"); fillAct(); fileInfo();
+    lastId = null; stopPolling(); picked = null; fmtNote = ""; wasFormatted = false; $("s_file").value = ""; $("s_title").value = ""; $("s_query").value = ""; $("s_q").value = ""; IIC.fillMonths("s"); fillAct(); fileInfo(); resetFund();
     $("s_done").hidden = true; $("subForm").hidden = false; $("s_title").focus(); msg("", ""); queryMode = false;
   });
 

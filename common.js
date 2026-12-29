@@ -92,7 +92,7 @@
     windowMessage(k) {
       const w = IIC.monthWindow(k); if (!w || w.state === "open") return "";
       return w.state === "future" ? "Reports for " + IIC.monthLabel(k) + " can be submitted from 1 " + IIC.monthLabel(k) + "."
-        : "The last date for " + IIC.monthLabel(k) + " reports was " + w.closesLabel + ". Late reports are uploaded only by the CII&E coordinator: email your report to iic@psgcas.ac.in, or explain the delay in field 11 (without a file).";
+        : "The last date for " + IIC.monthLabel(k) + " reports was " + w.closesLabel + ". Late reports are uploaded only by the CII&E coordinator: email your report to iic@psgcas.ac.in, or explain the delay in field 12 (without a file).";
     },
     fillMonths(p) {
       const sel = IIC.$(p + "_month"), groups = IIC.monthsForQuarter(IIC.$(p + "_q").value);
