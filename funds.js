@@ -24,7 +24,7 @@
 
   const LOCK = '<svg class="lock" viewBox="0 0 16 16" width="11" height="11" role="img" aria-label="locked"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   let last = null, inited = false, deferred = false;
-  const api = { save: null, render, data, ayLabel };
+  const api = { save: null, noDownload: false, render, data, ayLabel };
 
   function init() {
     inited = true;
@@ -103,7 +103,7 @@
           <td style="white-space:nowrap">${esc(monthLabel(r.month))}</td><td style="min-width:200px">${esc(r.title)}</td>
           <td class="n" style="white-space:nowrap">${money(r.fund_amount ?? r.fundAmount)}</td><td style="min-width:220px">${esc(r.fund_reason ?? r.fundReason)}</td>
           <td>${esc(r.verification || "")}</td></tr>`).join("") + "</tbody></table>";
-    if ($("fu_dl")) $("fu_dl").hidden = !d.rows.length;
+    if ($("fu_dl")) $("fu_dl").hidden = !d.rows.length || api.noDownload;
   }
 
   window.IICFunds = api;
