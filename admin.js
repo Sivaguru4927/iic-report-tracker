@@ -643,36 +643,14 @@ const THANKS = "Thanks for Submission";
     IIC.saveBlob(blob, "IIC_Department_Summary_" + stamp() + ".pdf");
   }));
 
-  // Fund utilisation
-  function fundData() {
-    const d = IICFunds.data(state);
-    if (!d.rows.length) throw new Error("No departments yet.");
-    const rs = n => Math.round(Number(n || 0) * 100) / 100;
-    return { d, sub: "IIC year " + IICFunds.ayLabel(d.Y) + " · " + (d.T || "Aided & SF"),
-      head: ["S.No", "Aided/SF", "Department", "Fund allocated (₹)", "Fund utilised (₹)", "Balance (₹)", "Reports using funds"],
-      rows: [...d.rows.map((x, i) => [i + 1, x.type, x.dept, rs(x.allocated), rs(x.used), rs(x.balance), x.count]),
-             ["", "", "Total", rs(d.tot.allocated), rs(d.tot.used), rs(d.tot.balance), d.tot.count]],
-      listHead: ["S.No", "Submitted on", "Aided/SF", "Department", "Month", "Report title", "Amount utilised (₹)", "Reason for the fund utilisation", "Verification"],
-      list: d.list.map((r, i) => [i + 1, IIC.day(r.created_at), r.type, r.dept, IIC.monthLabel(r.month), r.title, rs(r.fund_amount), r.fund_reason || "", r.verification]) };
-  }
+  // Fund utilisation (a chosen department gives its own report with the split-up of the fund utilised)
   $("xlsxFunds").addEventListener("click", e => runExport(e.currentTarget, async () => {
-    const f = fundData();
-    IIC.saveBlob(await IICExport.toExcel([
-      { name: "Fund utilisation", title: "Department-wise Fund Utilisation", subtitle: f.sub, head: f.head, rows: f.rows, widths: [6, 9, 36, 18, 18, 16, 12] },
-      { name: "Reports using funds", title: "Reports with Fund Utilisation", subtitle: f.sub, head: f.listHead, rows: f.list, widths: [6, 13, 9, 30, 15, 40, 16, 50, 20] }
-    ]), "IIC_Fund_Utilisation_" + stamp() + ".xlsx");
+    const x = IICFunds.excelSheets(state);
+    IIC.saveBlob(await IICExport.toExcel(x.sheets), x.file + "_" + stamp() + ".xlsx");
   }, "fu_msg"));
   $("pdfFunds").addEventListener("click", e => runExport(e.currentTarget, async () => {
-    const f = fundData(), n = { halign: "right" };
-    const money = v => typeof v === "number" ? v.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : v;
-    const blob = await IICExport.toPdf({
-      title: "Department-wise Fund Utilisation", subtitle: f.sub, orientation: "portrait",
-      head: f.head, rows: f.rows.map(r => [r[0], r[1], r[2], money(r[3]), money(r[4]), money(r[5]), r[6]]),
-      rowKinds: f.rows.map((r, i) => i === f.rows.length - 1 ? "grand" : ""),
-      columnStyles: { 0: { cellWidth: 26, halign: "center" }, 1: { cellWidth: 44 }, 2: { cellWidth: "auto" }, 3: n, 4: n, 5: n, 6: { halign: "center", cellWidth: 52 } },
-      fontSize: 9
-    });
-    IIC.saveBlob(blob, "IIC_Fund_Utilisation_" + stamp() + ".pdf");
+    const x = IICFunds.pdfOptions(state);
+    IIC.saveBlob(await IICExport.toPdf(x.opts), x.file + "_" + stamp() + ".pdf");
   }, "fu_msg"));
 
   // Reports by activity type

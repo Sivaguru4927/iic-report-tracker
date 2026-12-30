@@ -89,6 +89,33 @@
         doc.text("IIC REPORT TRACKER · CII&E, PSGCAS", M, H - 18);
       }
     });
+    // further tables, each under its own heading (e.g. the split-up of the fund utilised)
+    (opts.more || []).forEach(t => {
+      let yy = doc.lastAutoTable.finalY + 22;
+      if (yy > doc.internal.pageSize.getHeight() - 90) { doc.addPage(); yy = 50; }
+      doc.setFont("times", "bold"); doc.setFontSize(12); doc.setTextColor(0, 0, 0);
+      doc.text(t.heading || "", M, yy);
+      const tk = t.rowKinds || [];
+      doc.autoTable({
+        head: [t.head], body: t.rows.map(r => r.map(v => v == null ? "" : String(v))), startY: yy + 8,
+        margin: { left: M, right: M, bottom: 36 }, theme: "grid",
+        styles: { font: "helvetica", fontSize: opts.fontSize || 8, cellPadding: 3, lineColor: [180, 190, 186], lineWidth: 0.5, textColor: [23, 35, 31], overflow: "linebreak", valign: "middle" },
+        headStyles: { fillColor: [20, 92, 76], textColor: 255, fontStyle: "bold", halign: "center" },
+        alternateRowStyles: { fillColor: [245, 247, 246] }, columnStyles: t.columnStyles || {},
+        didParseCell: d => {
+          if (d.section !== "body") return;
+          const k = tk[d.row.index];
+          if (k === "sub") { d.cell.styles.fontStyle = "bold"; d.cell.styles.fillColor = [220, 239, 233]; }
+          if (k === "grand") { d.cell.styles.fontStyle = "bold"; d.cell.styles.fillColor = [23, 35, 31]; d.cell.styles.textColor = 255; }
+        },
+        didDrawPage: () => {
+          const H = doc.internal.pageSize.getHeight();
+          doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(120);
+          doc.text("Page " + doc.internal.getNumberOfPages(), W - M, H - 18, { align: "right" });
+          doc.text("IIC REPORT TRACKER · CII&E, PSGCAS", M, H - 18);
+        }
+      });
+    });
     return doc.output("blob");
   }
 

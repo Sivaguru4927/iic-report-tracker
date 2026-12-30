@@ -151,6 +151,19 @@
       sel.value = using.some(x => x.type + "|" + x.dept === prev) ? prev : "";
     }
     const pick = sel && sel.value ? using.find(x => x.type + "|" + x.dept === sel.value) : null;
+    let dl = $("fu_deptDl");
+    if (!dl && sel) {
+      dl = document.createElement("div"); dl.id = "fu_deptDl"; dl.className = "row";
+      dl.innerHTML = '<button class="btn ghost small" type="button" data-fu-export="xlsxFunds"></button><button class="btn ghost small" type="button" data-fu-export="pdfFunds"></button>';
+      sel.closest("label").after(dl);
+      dl.addEventListener("click", e => { const b = e.target.closest("[data-fu-export]"); if (b && $(b.dataset.fuExport)) $(b.dataset.fuExport).click(); });
+    }
+    if (dl) {
+      dl.hidden = api.noDownload || !(pick || using.length);
+      const [x, p] = dl.querySelectorAll("button");
+      x.textContent = pick ? "Download this department's report (Excel)" : "Download Excel";
+      p.textContent = pick ? "Download this department's report (PDF)" : "Download PDF";
+    }
     const det = $("fu_detail"), lt = $("fu_list");
     const list = pick ? d.list.filter(r => r.type === pick.type && r.dept === pick.dept) : d.list;
     if (det) det.innerHTML = !pick ? "" :
@@ -171,6 +184,54 @@
         <td>${esc(r.verification || "")}</td></tr>`).join("") +
       `<tr class="sub"><td colspan="4">Total · ${list.length} report${list.length > 1 ? "s" : ""}</td><td class="n" style="white-space:nowrap">${money(sum)}</td><td colspan="2"></td></tr></tbody></table>`;
   }
+
+  // What Excel / PDF downloads contain: with a department chosen, its report (summary + split-up of every
+  // report that used funds); otherwise all listed departments + the split-up of every report using funds.
+  function exportSpec(state) {
+    const d = data(state), rs = n => Math.round(num(n) * 100) / 100;
+    const sel = $("fu_dept"), pick = sel && sel.value ? d.rows.find(x => x.type + "|" + x.dept === sel.value && x.count > 0) : null;
+    const sub = "IIC year " + ayLabel(d.Y) + (pick ? "" : " · " + (d.T || "Aided & SF"));
+    const list = pick ? d.list.filter(r => r.type === pick.type && r.dept === pick.dept) : d.list;
+    const amt = r => rs(r.fund_amount ?? r.fundAmount), why = r => r.fund_reason ?? r.fundReason ?? "";
+    const sum = list.reduce((s, r) => s + amt(r), 0);
+    if (pick) {
+      return { file: "IIC_Fund_Utilisation_" + pick.dept.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, ""),
+        title: "Fund Utilisation – " + pick.dept + " (" + pick.type + ")", sub,
+        head: ["Fund allocated (₹)", "Fund utilised (₹)", "Balance (₹)", "Reports using funds"],
+        rows: [[rs(pick.allocated), rs(pick.used), rs(pick.balance), pick.count]], kinds: [""], money: [0, 1, 2], widths: [20, 20, 20, 18],
+        splitTitle: "Split-up of the fund utilised",
+        splitHead: ["S.No", "Submitted on", "Month", "Report title", "Faculty", "Amount utilised (₹)", "Reason for the fund utilisation", "Verification"],
+        split: [...list.map((r, i) => [i + 1, day(r.created_at || r.createdAt), monthLabel(r.month), r.title, r.faculty || "", amt(r), why(r), r.verification || ""]),
+                ["", "", "", "Total", "", rs(sum), "", ""]],
+        splitMoney: [5], splitWidths: [6, 13, 15, 40, 20, 16, 50, 18] };
+    }
+    if (!d.rows.length) throw new Error("No department has a fund allocated or has used funds in this IIC year.");
+    return { file: "IIC_Fund_Utilisation", title: "Department-wise Fund Utilisation", sub,
+      head: ["S.No", "Aided/SF", "Department", "Fund allocated (₹)", "Fund utilised (₹)", "Balance (₹)", "Reports using funds"],
+      rows: [...d.rows.map((x, i) => [i + 1, x.type, x.dept, rs(x.allocated), rs(x.used), rs(x.balance), x.count]),
+             ["", "", "Total", rs(d.tot.allocated), rs(d.tot.used), rs(d.tot.balance), d.tot.count]],
+      kinds: [...d.rows.map(() => ""), "grand"], money: [3, 4, 5], widths: [6, 9, 36, 18, 18, 16, 12],
+      splitTitle: "Split-up of the fund utilised (every report using funds)",
+      splitHead: ["S.No", "Submitted on", "Aided/SF", "Department", "Month", "Report title", "Amount utilised (₹)", "Reason for the fund utilisation", "Verification"],
+      split: [...list.map((r, i) => [i + 1, day(r.created_at || r.createdAt), r.type, r.dept, monthLabel(r.month), r.title, amt(r), why(r), r.verification || ""]),
+              ["", "", "", "", "", "Total", rs(sum), "", ""]],
+      splitMoney: [6], splitWidths: [6, 13, 9, 28, 15, 38, 16, 46, 18] };
+  }
+  // the same spec as Excel sheets / PDF options, ready for IICExport
+  api.excelSheets = state => { const f = exportSpec(state); return { file: f.file, sheets: [
+    { name: "Fund utilisation", title: f.title, subtitle: f.sub, head: f.head, rows: f.rows, widths: f.widths },
+    { name: "Split-up", title: f.title + " – " + f.splitTitle, subtitle: f.sub, head: f.splitHead, rows: f.split, widths: f.splitWidths }] }; };
+  api.pdfOptions = state => {
+    // the PDF font has no ₹ sign, so amounts are shown as "Rs." with two decimals
+    const f = exportSpec(state), fm = v => typeof v === "number" ? v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v;
+    const rsHead = h => h.map(x => String(x).replace("(₹)", "(Rs.)"));
+    const fmt = (rows, cols) => rows.map(r => r.map((v, i) => cols.includes(i) ? fm(v) : v));
+    const right = cols => Object.fromEntries(cols.map(i => [i, { halign: "right" }]));
+    return { file: f.file, opts: { title: f.title, subtitle: f.sub, orientation: "landscape", fontSize: 9,
+      head: rsHead(f.head), rows: fmt(f.rows, f.money), rowKinds: f.kinds, columnStyles: right(f.money),
+      more: [{ heading: f.splitTitle, head: rsHead(f.splitHead), rows: fmt(f.split, f.splitMoney), rowKinds: f.split.map((r, i) => i === f.split.length - 1 ? "grand" : ""),
+               columnStyles: { 0: { halign: "center", cellWidth: 28 }, ...right(f.splitMoney) } }] } };
+  };
 
   window.IICFunds = api;
 })();
