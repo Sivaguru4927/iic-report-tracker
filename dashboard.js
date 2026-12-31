@@ -146,6 +146,11 @@
     let rank = 0, prev = null;
     rows.forEach((r, i) => { if (prev === null || r.y !== prev) rank = i + 1; r.rank = rank; prev = r.y; });
     const fmt = d => d ? d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+    // kept for the ranking's Excel / PDF downloads
+    lastRank = { sub: "IIC year " + ayLabel(Y) + " · " + (type || "Aided & SF") + " · " + (basis === "verified" ? "Verified reports only" : "Submitted reports"),
+      head: ["Rank", "Aided/SF", "Department", M.short + " " + M.y + " (month)", Q.replace("Quarter ", "Q") + " (quarter)", ayLabel(Y) + " (IIC year)", "Last submitted", "This month"],
+      rows: rows.map(r => [r.y ? r.rank : "—", r.type, r.name, r.m, r.q, r.y, fmt(r.last), r.m ? "Active" : "No activity"]) };
+    if ($("rankDl")) $("rankDl").hidden = !rows.length;
     $("db_rank").innerHTML = rows.length ? `<table><thead><tr><th class="n">Rank</th><th>Aided/SF</th><th>Department</th>
       <th class="n">${esc(M.short + " " + M.y)}</th><th class="n">${esc(Q.replace("Quarter ", "Q"))}</th><th class="n">${esc(ayLabel(Y))}</th><th>Last submitted</th><th>This month</th></tr></thead><tbody>` +
       rows.map(r => `<tr><td class="n"><b>${r.y ? r.rank : "—"}</b></td><td><span class="tag">${esc(r.type)}</span></td><td>${esc(r.name)}</td>
@@ -157,7 +162,8 @@
     if (window.IICFramework) IICFramework.render(state, { year: Y, type, basis, save: window.IICFwSave });
   }
 
-  window.IICDash = { render };
+  let lastRank = null;
+  window.IICDash = { render, rankExport: () => { if (!lastRank || !lastRank.rows.length) throw new Error("No departments to rank yet."); return lastRank; } };
 })();
 
 /* Dashboard sections as separate tabs; the chosen tab is remembered on this browser */

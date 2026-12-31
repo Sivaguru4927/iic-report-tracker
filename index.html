@@ -95,8 +95,12 @@
         </div>
       </div>
       <div class="box sub-rank">
-        <h2>Department ranking</h2>
+        <div class="row" style="justify-content:space-between">
+          <h2>Department ranking</h2>
+          <div class="row" id="rankDl" hidden><button class="btn ghost small" type="button" id="xlsxRank">Download Excel</button><button class="btn ghost small" type="button" id="pdfRank">Download PDF</button></div>
+        </div>
         <p class="hint" style="margin:0">Ranked by activities in the IIC year. Departments with the same count share a rank.</p>
+        <span class="msg" id="rankMsg" role="status"></span>
         <div class="scroll" id="db_rank"></div>
       </div>
       <div class="panel" id="fw"></div>

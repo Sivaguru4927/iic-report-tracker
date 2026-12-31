@@ -643,6 +643,18 @@ const THANKS = "Thanks for Submission";
     IIC.saveBlob(blob, "IIC_Department_Summary_" + stamp() + ".pdf");
   }));
 
+  // Department ranking (Dashboard)
+  $("xlsxRank").addEventListener("click", e => runExport(e.currentTarget, async () => {
+    const r = IICDash.rankExport();
+    IIC.saveBlob(await IICExport.toExcel([{ name: "Department ranking", title: "Department Ranking", subtitle: r.sub, head: r.head, rows: r.rows, widths: [7, 9, 38, 12, 8, 11, 15, 13] }]),
+      "IIC_Department_Ranking_" + stamp() + ".xlsx");
+  }, "rankMsg"));
+  $("pdfRank").addEventListener("click", e => runExport(e.currentTarget, async () => {
+    const r = IICDash.rankExport(), c = { halign: "center" };
+    IIC.saveBlob(await IICExport.toPdf({ title: "Department Ranking", subtitle: r.sub, orientation: "portrait", fontSize: 9, head: r.head, rows: r.rows,
+      columnStyles: { 0: { halign: "center", cellWidth: 34 }, 1: { cellWidth: 44 }, 3: c, 4: c, 5: c } }), "IIC_Department_Ranking_" + stamp() + ".pdf");
+  }, "rankMsg"));
+
   // Fund utilisation (a chosen department gives its own report with the split-up of the fund utilised)
   $("xlsxFunds").addEventListener("click", e => runExport(e.currentTarget, async () => {
     const x = IICFunds.excelSheets(state);
