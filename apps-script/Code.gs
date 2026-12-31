@@ -323,16 +323,19 @@ function moveFilesToDrive() {
         const folder = subFolder_(subFolder_(subFolder_(root, 'IIC year ' + ay + '-' + String((ay + 1) % 100).padStart(2, '0')),
                                              r.quarter || 'Quarter ?'), safe_(r.type + ' – ' + r.dept));
         const name = safe_(MONTHS_[mo - 1] + ' ' + y + ' – ' + r.title + ' – ' + r.faculty) + '.docx';
-        const file = folder.createFile(blob.setName(name));
+        // a corrected report overwrites the earlier Drive file (same file and link) when the Drive API service is on;
+        // otherwise it is saved as a new file and the earlier one goes to the Drive bin
+        const file = (r.drive_prev_id && overwriteDrive_(r.drive_prev_id, blob, name, folder)) || folder.createFile(blob.setName(name));
         file.setDescription('IIC Report Tracker · ' + r.type + ' · ' + r.dept + ' · ' + r.faculty + ' · ' + (r.quarter || '') +
                             ' · uploaded as ' + (r.file_name || '') + ' · report id ' + r.id);
         try { sb_('patch', '/rest/v1/reports?id=eq.' + r.id, { drive_id: file.getId(), drive_url: file.getUrl() }); }
         catch (e) { file.setTrashed(true); throw e; }        // don't leave a copy the tracker doesn't know about
         try { sb_('delete', obj); } catch (e) { /* the Drive copy is saved; the Supabase copy can be removed later */ }
-        if (r.drive_prev_id) {                               // a corrected report: the earlier file goes to the Drive bin
-          try { DriveApp.getFileById(r.drive_prev_id).setTrashed(true); } catch (e) { /* already gone */ }
+        if (r.drive_prev_id) {                               // a corrected report: the earlier file is replaced
+          if (r.drive_prev_id !== file.getId()) { try { DriveApp.getFileById(r.drive_prev_id).setTrashed(true); } catch (e) { /* already gone */ } }
           try { sb_('patch', '/rest/v1/reports?id=eq.' + r.id, { drive_prev_id: null }); } catch (e) { }
         }
+        cleanOldCopies_(r.id);                               // earlier uploads of this report still in Supabase
         done.push(r.title);
       } catch (e) { failed.push(r.title + ': ' + e); }
     }
@@ -341,6 +344,35 @@ function moveFilesToDrive() {
   if (failed.length) console.warn('Not moved: ' + failed.join(' | '));
   console.log('Moved to Drive: ' + done.length);
   return { moved: done.length, failed: failed };
+}
+
+// Puts the corrected file into the existing Drive file (keeps its link). Needs the Drive API advanced service
+// (Apps Script editor → Services → + → Drive API → Add). Returns null when it can't, so a new file is made instead.
+function overwriteDrive_(id, blob, name, folder) {
+  try {
+    if (typeof Drive === 'undefined' || !Drive.Files || !id || id === 'missing') return null;
+    const old = DriveApp.getFileById(id);
+    if (old.isTrashed()) return null;
+    try { Drive.Files.update({ name: name }, id, blob.setName(name)); }       // Drive API v3
+    catch (e) { Drive.Files.update({ title: name }, id, blob.setName(name)); } // Drive API v2
+    const f = DriveApp.getFileById(id);
+    f.setName(name);
+    const ps = f.getParents();
+    if (!ps.hasNext() || ps.next().getId() !== folder.getId()) f.moveTo(folder);   // quarter or department changed
+    return f;
+  } catch (e) { console.warn('Could not overwrite Drive file ' + id + ', saving a new file instead: ' + e); return null; }
+}
+
+// Deletes earlier uploads of a report from Supabase storage (a correction uploaded before the first move leaves one behind)
+function cleanOldCopies_(reportId) {
+  try {
+    const cur = (sb_('get', '/rest/v1/reports?select=file_path,drive_id&id=eq.' + reportId) || [])[0];
+    if (!cur || !cur.drive_id) return;                        // a newer correction is waiting to be moved: leave it
+    const list = sb_('post', '/storage/v1/object/list/' + BUCKET_, { prefix: reportId + '/', limit: 100, offset: 0 }) || [];
+    list.filter(o => o && o.name && o.id !== null).forEach(o => {
+      try { sb_('delete', '/storage/v1/object/' + BUCKET_ + '/' + encodeURIComponent(reportId) + '/' + encodeURIComponent(o.name)); } catch (e) { }
+    });
+  } catch (e) { console.warn('Old copies not cleaned for ' + reportId + ': ' + e); }
 }
 
 /** Run this ONCE from the editor after adding SUPABASE_URL and the SUPABASE_SERVICE_KEY property. */
