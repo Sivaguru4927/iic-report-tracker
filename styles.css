@@ -373,3 +373,16 @@ input.fund-in{width:150px;min-width:120px;text-align:right;font-size:13px;paddin
 .fu-add{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px;border:1px dashed var(--line);border-radius:8px;background:var(--sunk)}
 .fu-add label{flex:1 1 220px;min-width:0}
 .fu-add label:nth-child(2){flex:0 1 180px}
+/* Fund utilisation: both tables scroll up/down and left/right inside their own box; headings stay on top */
+#fu_table,#fu_list{max-height:clamp(300px,calc(100vh - 220px),760px);max-height:clamp(300px,calc(100dvh - 220px),760px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  border:1px solid var(--line);border-radius:8px;background:var(--surface);scrollbar-width:auto;scrollbar-color:var(--muted) var(--sunk)}
+#fu_table::-webkit-scrollbar,#fu_list::-webkit-scrollbar{width:12px;height:12px}
+#fu_table::-webkit-scrollbar-track,#fu_list::-webkit-scrollbar-track{background:var(--sunk)}
+#fu_table::-webkit-scrollbar-thumb,#fu_list::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px;border:2px solid var(--sunk)}
+#fu_table::-webkit-scrollbar-thumb:hover,#fu_list::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+#fu_table::-webkit-scrollbar-corner,#fu_list::-webkit-scrollbar-corner{background:var(--sunk)}
+#fu_table > .empty,#fu_list > .empty{border:0}
+#fu_table table,#fu_list table{min-width:860px}
+#fu_table thead th,#fu_list thead th{position:sticky;top:0;z-index:3;box-shadow:0 1px 0 var(--line)}
+#fu_table tr.grand td,#fu_list tr.sub td{position:sticky;bottom:0;z-index:2}
+@media (max-width:700px){#fu_table,#fu_list{max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px)}}
